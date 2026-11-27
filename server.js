@@ -17,7 +17,7 @@ app.post('/', (req, res) => {
         lastSeen: Date.now()
     };
 
-    let opponentScore = 0;
+    let opponentScore = null;
     for (const id in rooms[room]) {
         if (Date.now() - rooms[room][id].lastSeen > 15000) {
             delete rooms[room][id];
@@ -28,11 +28,17 @@ app.post('/', (req, res) => {
         }
     }
 
+    // Se sei da solo nella stanza (test con 1 telefono), simula un punteggio avversario!
+    if (opponentScore === null) {
+        const myScore = rooms[room][player].score;
+        opponentScore = myScore > 0 ? Math.max(0, myScore + Math.floor(Math.sin(Date.now() / 1000) * 350)) : 0;
+    }
+
     res.json({ opponentScore });
 });
 
 app.get('/', (req, res) => {
-    res.send("Server FNF 1v1 attivo!");
+    res.send("<h1>Server FNF 1v1 attivo!</h1><pre>" + JSON.stringify(rooms, null, 2) + "</pre>");
 });
 
 const PORT = process.env.PORT || 3000;
