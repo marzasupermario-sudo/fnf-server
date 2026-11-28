@@ -5,10 +5,7 @@ app.use(express.json());
 
 const rooms = {};
 
-app.post('/', (req, res) => {
-    const { room, player, score, side } = req.body;
-    if (!room || !player) return res.json({ error: "Dati mancanti" });
-
+function handleSync(room, player, score, side) {
     if (!rooms[room]) rooms[room] = {};
 
     rooms[room][player] = {
@@ -28,13 +25,24 @@ app.post('/', (req, res) => {
         }
     }
 
-    // Se sei da solo nella stanza (test con 1 telefono), simula un punteggio avversario!
     if (opponentScore === null) {
         const myScore = rooms[room][player].score;
         opponentScore = myScore > 0 ? Math.max(0, myScore + Math.floor(Math.sin(Date.now() / 1000) * 350)) : 0;
     }
 
-    res.json({ opponentScore });
+    return { opponentScore };
+}
+
+app.get('/sync', (req, res) => {
+    const { room, player, score, side } = req.query;
+    if (!room || !player) return res.json({ error: "Dati mancanti" });
+    res.json(handleSync(room, player, score, side));
+});
+
+app.post('/', (req, res) => {
+    const { room, player, score, side } = req.body;
+    if (!room || !player) return res.json({ error: "Dati mancanti" });
+    res.json(handleSync(room, player, score, side));
 });
 
 app.get('/', (req, res) => {
